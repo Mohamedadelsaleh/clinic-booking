@@ -1,0 +1,10 @@
+import { MongoClient } from 'mongodb';
+import { readFileSync } from 'node:fs';
+const env = Object.fromEntries(readFileSync('/downloads/booking/.env.local','utf8').split('\n').filter(l=>l.includes('=')).map(l=>[l.slice(0,l.indexOf('=')).trim(), l.slice(l.indexOf('=')+1).trim()]));
+const c = await MongoClient.connect(env.MONGODB_URI);
+const db = c.db(env.MONGODB_DB||'booking');
+const d = new Date(); d.setDate(d.getDate()+1); d.setHours(11,0,0,0);
+await db.collection('bookings').deleteMany({ email: 'demo@clinic.test' });
+const r = await db.collection('bookings').insertOne({ staffId:'stf-hana', serviceId:'svc-consult', startsAt:d, endsAt:new Date(d.getTime()+30*60000), name:'Yasmine Haddad', email:'demo@clinic.test', phone:'+20 100 000 0000', note:'First visit, recurring headaches in the afternoon.', status:'confirmed', createdAt:new Date() });
+console.log(String(r.insertedId));
+await c.close();

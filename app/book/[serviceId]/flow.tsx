@@ -1,5 +1,8 @@
 'use client';
 
+import { clinicInstant, formatClinicDate } from '@/lib/clinic-time';
+
+
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -18,13 +21,12 @@ import { cn } from '@/lib/utils';
 type StaffLite = { id: string; name: string; role: string; initials: string };
 
 const dayLabel = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
+  const date = clinicInstant(iso);
   return {
-    weekday: date.toLocaleDateString('en-GB', { weekday: 'short' }),
-    day: String(d),
-    month: date.toLocaleDateString('en-GB', { month: 'short' }),
-    full: date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
+    weekday: formatClinicDate(date, { weekday: 'short' }),
+    day: iso.slice(8, 10).replace(/^0/, ''),
+    month: formatClinicDate(date, { month: 'short' }),
+    full: formatClinicDate(date, { weekday: 'long', day: 'numeric', month: 'long' }),
   };
 };
 

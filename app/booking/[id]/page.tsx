@@ -1,3 +1,4 @@
+import { formatClinicDate, formatClinicTime } from '@/lib/clinic-time';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ObjectId } from 'mongodb';
@@ -43,17 +44,17 @@ export default async function Confirmation({ params }: { params: { id: string } 
           <div className="grid gap-6 p-6 sm:grid-cols-[auto_1fr] sm:p-8">
             <div className="sm:border-r sm:border-dashed sm:border-border sm:pr-8">
               <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                {when.toLocaleDateString('en-GB', { weekday: 'long' })}
+                {formatClinicDate(when, { weekday: 'long' })}
               </p>
-              <p className="font-display text-6xl leading-none">{when.getDate()}</p>
+              <p className="font-display text-6xl leading-none">{formatClinicDate(when, { day: 'numeric' })}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {when.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+                {formatClinicDate(when, { month: 'long', year: 'numeric' })}
               </p>
             </div>
             <div className="space-y-4">
               <div>
                 <p className="font-display text-3xl leading-tight">
-                  {when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                  {formatClinicTime(when)}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {service?.name} · {service?.minutes} minutes

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { addBookingByAdmin, cancelBooking } from '@/app/actions/booking';
+import { clinicDayKey, clinicInstant, formatClinicDate } from '@/lib/clinic-time';
 import { loadSlots } from '@/app/actions/slots';
 import type { Slot } from '@/lib/slots';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -31,18 +32,10 @@ type Row = {
 };
 
 const dayLabel = (date: string) =>
-  new Date(date + 'T00:00:00').toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
+  formatClinicDate(clinicInstant(date), { weekday: 'long', day: 'numeric', month: 'long' });
 
 const shortLabel = (date: string) =>
-  new Date(date + 'T00:00:00').toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
+  formatClinicDate(clinicInstant(date), { weekday: 'short', day: 'numeric', month: 'short' });
 
 export default function Board({
   date,
@@ -129,9 +122,7 @@ export default function Board({
     move(`${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`);
   };
 
-  const today = new Date();
-  const pad = (v: number) => String(v).padStart(2, '0');
-  const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const todayKey = clinicDayKey(new Date());
   const isToday = date === todayKey;
 
   return (
@@ -170,13 +161,15 @@ export default function Board({
           </button>
         </div>
 
-        <div className="mt-6 hidden rounded-2xl border border-border/60 bg-card/70 p-4 lg:block">
-          <p className="font-display text-3xl leading-none text-primary tabular-nums">
-            {rows.filter((r) => r.status === 'confirmed').length}
-          </p>
-          <p className="mt-1 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-            on the books
-          </p>
+        <div className="mt-5 rounded-2xl border border-border/60 bg-card/70 p-4 lg:mt-6">
+          <div className="flex items-baseline gap-2 lg:block">
+            <p className="font-display text-3xl leading-none text-primary tabular-nums">
+              {rows.filter((r) => r.status === 'confirmed').length}
+            </p>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground lg:mt-1">
+              on the books
+            </p>
+          </div>
           <p className="mt-3 border-t border-border/60 pt-3 text-[12px] leading-relaxed text-muted-foreground">
             {rows.length === 0
               ? 'The desk is clear.'
@@ -297,7 +290,7 @@ export default function Board({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.28, delay: Math.min(i * 0.03, 0.24), ease: [0.22, 1, 0.36, 1] }}
-                  className={`group grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-start gap-3 py-4 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:gap-5 ${
+                  className={`group grid grid-cols-[3.25rem_minmax(0,1fr)] items-start gap-3 py-4 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:gap-5 ${
                     r.status === 'cancelled' ? 'opacity-45' : ''
                   }`}
                 >
@@ -305,13 +298,24 @@ export default function Board({
                     {r.time}
                   </span>
                   <div className="min-w-0">
-                    <p
-                      className={`truncate text-[15px] font-medium leading-6 text-foreground ${
-                        r.status === 'cancelled' ? 'line-through decoration-1' : ''
-                      }`}
-                    >
-                      {r.name}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <p
+                        className={`truncate text-[15px] font-medium leading-6 text-foreground ${
+                          r.status === 'cancelled' ? 'line-through decoration-1' : ''
+                        }`}
+                      >
+                        {r.name}
+                      </p>
+                      {r.status === 'confirmed' ? (
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-secondary-foreground">
+                          confirmed
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                          cancelled
+                        </span>
+                      )}
+                    </div>
                     <p className="truncate text-[13px] leading-5 text-muted-foreground">
                       {r.service} · {r.staff}
                     </p>
@@ -319,17 +323,18 @@ export default function Board({
                       {r.email}
                       {r.phone ? ` · ${r.phone}` : ''}
                     </p>
-                  </div>
-                  <div className="flex items-center justify-end gap-2 pt-0.5">
                     {r.status === 'confirmed' ? (
-                      <span className="hidden rounded-full bg-secondary px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-secondary-foreground sm:inline">
-                        confirmed
-                      </span>
-                    ) : (
-                      <span className="hidden rounded-full border border-border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground sm:inline">
-                        cancelled
-                      </span>
-                    )}
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => cancel(r.id)}
+                        className="mt-1.5 rounded-full border border-border/70 px-2.5 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-50 sm:hidden"
+                      >
+                        Cancel
+                      </button>
+                    ) : null}
+                  </div>
+                  <div className="hidden items-center justify-end gap-2 pt-0.5 sm:flex">
                     {r.status === 'confirmed' ? (
                       <button
                         type="button"

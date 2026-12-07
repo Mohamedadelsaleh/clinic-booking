@@ -1,3 +1,4 @@
+import { formatClinicDate, formatClinicTime } from '@/lib/clinic-time';
 import Link from 'next/link';
 import { getDb } from '@/lib/db';
 import type { Booking, Service, Staff } from '@/lib/types';
@@ -60,8 +61,8 @@ export default async function MyBookings({ searchParams }: { searchParams: { ema
                 <div>
                   <CardTitle className="text-base">{service?.name ?? 'Appointment'}</CardTitle>
                   <p className="text-sm text-muted-foreground">
-                    {when.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
-                    {when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · {staff?.name}
+                    {formatClinicDate(when, { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
+                    {formatClinicTime(when)} · {staff?.name}
                   </p>
                 </div>
                 <Badge variant={booking.status === 'confirmed' ? 'default' : 'secondary'}>{booking.status}</Badge>

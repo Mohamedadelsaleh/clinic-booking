@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getDb } from "@/lib/db";
 import { dayKey, nextDays, slotsFor } from "@/lib/slots";
+import { clinicInstant, formatClinicDate } from "@/lib/clinic-time";
 import type { Service, Staff } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,18 +23,17 @@ export default async function Home() {
       for (const d of horizon) {
         const free = (await slotsFor(p._id, d)).filter((s) => !s.taken);
         if (free.length > 0) {
-          const [y, m, dd] = d.split('-').map(Number);
           const name =
             d === today
               ? 'Today'
-              : new Date(y, m - 1, dd).toLocaleDateString('en-GB', { weekday: 'short' });
+              : formatClinicDate(clinicInstant(d), { weekday: 'short' });
           return { ...p, next: `${name} ${free[0].time}` as string | null };
         }
       }
       return { ...p, next: null as string | null };
     })
   );
-  const todayLabel = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const todayLabel = formatClinicDate(new Date(), { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <div className="space-y-10">

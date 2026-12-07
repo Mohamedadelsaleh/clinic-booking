@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import type { Booking, Service, Staff } from '@/lib/types';
 import { dayKey } from '@/lib/slots';
+import { formatClinicTime } from '@/lib/clinic-time';
 import Board from './board';
 
 export const dynamic = 'force-dynamic';
@@ -33,7 +34,7 @@ export default async function Admin({ searchParams }: { searchParams: { date?: s
 
   const rows = bookings.map((b) => ({
     id: String(b._id),
-    time: new Date(b.startsAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+    time: formatClinicTime(b.startsAt),
     service: serviceById.get(b.serviceId)?.name ?? b.serviceId,
     staff: staffById.get(b.staffId)?.name ?? b.staffId,
     name: b.name,

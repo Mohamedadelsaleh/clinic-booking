@@ -4,7 +4,7 @@ const env = Object.fromEntries(readFileSync('/downloads/booking/.env.local','utf
 const c = await MongoClient.connect(env.MONGODB_URI);
 const db = c.db(env.MONGODB_DB||'booking');
 const day = new Date(); day.setDate(day.getDate()+1);
-const mk = (h,m) => new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate(), h, m, 0, 0));
+const mk = (h,m) => new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate(), h-2, m, 0, 0)); // clinic wall clock (EET, UTC+2) to UTC
 const rows = [
   { staffId:'stf-hana', serviceId:'svc-consult', h:9, m:0,  name:'Yasmine Haddad', email:'demo@clinic.test', phone:'+20 100 000 0000', status:'confirmed' },
   { staffId:'stf-omar', serviceId:'svc-dental',  h:10, m:30, name:'Karim El-Sayed', email:'karim@clinic.test', phone:'+20 101 222 3344', status:'confirmed' },

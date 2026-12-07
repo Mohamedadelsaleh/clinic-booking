@@ -3,7 +3,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import type { Booking, Service, Staff } from '@/lib/types';
-import { dayKey } from '@/lib/slots';
+import { atLocal, dayKey } from '@/lib/slots';
+import { addClinicDays } from '@/lib/clinic-time';
 import { formatClinicTime } from '@/lib/clinic-time';
 import Board from './board';
 
@@ -14,9 +15,9 @@ export default async function Admin({ searchParams }: { searchParams: { date?: s
   if (!session) redirect('/signin?next=/admin');
 
   const date = searchParams.date ?? dayKey(new Date());
-  const [y, m, d] = date.split('-').map(Number);
-  const start = new Date(y, m - 1, d, 0, 0, 0, 0);
-  const end = new Date(start.getTime() + 24 * 3600 * 1000);
+  // the day's window is the clinic's midnight to midnight, not the server's
+  const start = atLocal(date, '00:00');
+  const end = atLocal(addClinicDays(date, 1), '00:00');
 
   const db = await getDb();
   const [bookings, services, staff] = await Promise.all([

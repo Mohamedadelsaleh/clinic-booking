@@ -4,7 +4,6 @@ import { authOptions } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import type { Booking, Service, Staff } from '@/lib/types';
 import { dayKey } from '@/lib/slots';
-import { Badge } from '@/components/ui/badge';
 import Board from './board';
 
 export const dynamic = 'force-dynamic';
@@ -43,28 +42,36 @@ export default async function Admin({ searchParams }: { searchParams: { date?: s
     status: b.status,
   }));
 
-  const confirmed = rows.filter((r) => r.status === 'confirmed').length;
+  const role = (session.user as { role?: string })?.role ?? 'staff';
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">Reception</h1>
-            <Badge variant="secondary">{(session.user as { role?: string })?.role ?? 'staff'}</Badge>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Signed in as {session.user?.email}. {confirmed} confirmed on this day.
+    <div className="mx-auto w-full max-w-5xl">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/70 pb-6">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-primary/70">Reception</p>
+          <h1 className="mt-2 font-display text-[2rem] leading-[1.1] tracking-tight text-foreground sm:text-[2.4rem]">
+            The day at the desk
+          </h1>
+        </div>
+        <div className="text-right">
+          <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Signed in</p>
+          <p className="mt-1 text-sm text-foreground">
+            {session.user?.email}
+            <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-secondary-foreground">
+              {role}
+            </span>
           </p>
         </div>
       </div>
 
-      <Board
-        date={date}
-        rows={rows}
-        services={services.map((s) => ({ id: s._id, name: s.name, minutes: s.minutes }))}
-        staff={staff.map((p) => ({ id: p._id, name: p.name }))}
-      />
+      <div className="mt-8">
+        <Board
+          date={date}
+          rows={rows}
+          services={services.map((s) => ({ id: s._id, name: s.name, minutes: s.minutes }))}
+          staff={staff.map((p) => ({ id: p._id, name: p.name }))}
+        />
+      </div>
     </div>
   );
 }

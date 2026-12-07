@@ -2,14 +2,12 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { addBookingByAdmin, cancelBooking } from '@/app/actions/booking';
 import { loadSlots } from '@/app/actions/slots';
 import type { Slot } from '@/lib/slots';
-import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -20,7 +18,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 type Row = {
   id: string;
@@ -32,6 +29,20 @@ type Row = {
   phone: string;
   status: string;
 };
+
+const dayLabel = (date: string) =>
+  new Date(date + 'T00:00:00').toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+const shortLabel = (date: string) =>
+  new Date(date + 'T00:00:00').toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
 
 export default function Board({
   date,
@@ -118,26 +129,68 @@ export default function Board({
     move(`${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`);
   };
 
-  const pretty = new Date(date + 'T00:00:00').toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
+  const today = new Date();
+  const pad = (v: number) => String(v).padStart(2, '0');
+  const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const isToday = date === todayKey;
 
   return (
-    <Card>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <CardTitle className="text-lg">{pretty}</CardTitle>
-          <p className="text-sm text-muted-foreground">The day at a glance.</p>
+    <section className="grid gap-8 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-12">
+      {/* day rail */}
+      <div className="lg:sticky lg:top-8 lg:self-start">
+        <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          {isToday ? 'Today' : 'Viewing'}
+        </p>
+        <h2 className="mt-1 font-display text-[1.75rem] leading-[1.15] tracking-tight text-foreground">
+          {dayLabel(date)}
+        </h2>
+        <div className="mt-4 flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => shift(-1)}
+            aria-label="Previous day"
+            className="grid h-9 w-9 place-items-center rounded-full border border-border/70 text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            onClick={() => shift(1)}
+            aria-label="Next day"
+            className="grid h-9 w-9 place-items-center rounded-full border border-border/70 text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            →
+          </button>
+          <button
+            type="button"
+            onClick={() => move(todayKey)}
+            className="ml-1 rounded-full px-3 py-1.5 text-[12px] font-medium text-primary/80 transition-colors hover:bg-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Jump to today
+          </button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => shift(-1)}>
-            ← Previous
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => shift(1)}>
-            Next →
-          </Button>
+
+        <div className="mt-6 hidden rounded-2xl border border-border/60 bg-card/70 p-4 lg:block">
+          <p className="font-display text-3xl leading-none text-primary tabular-nums">
+            {rows.filter((r) => r.status === 'confirmed').length}
+          </p>
+          <p className="mt-1 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            on the books
+          </p>
+          <p className="mt-3 border-t border-border/60 pt-3 text-[12px] leading-relaxed text-muted-foreground">
+            {rows.length === 0
+              ? 'The desk is clear.'
+              : `${rows.length} total, ${rows.filter((r) => r.status === 'cancelled').length} cancelled.`}
+          </p>
+        </div>
+      </div>
+
+      {/* the day */}
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            Schedule · {shortLabel(date)}
+          </p>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger className={buttonVariants({ size: 'sm' })}>Add booking</DialogTrigger>
             <DialogContent>
@@ -225,58 +278,75 @@ export default function Board({
             </DialogContent>
           </Dialog>
         </div>
-      </CardHeader>
-      <CardContent>
+
         {rows.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-            Nothing booked on this day.
-          </p>
+          <div className="mt-8 rounded-2xl border border-dashed border-border/80 px-6 py-12 text-center">
+            <p className="font-display text-xl text-foreground">Nothing booked.</p>
+            <p className="mx-auto mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
+              This day is open. Walk-ins can be added from here and they hold the slot like any other booking.
+            </p>
+          </div>
         ) : (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Time</TableHead>
-                  <TableHead>Service</TableHead>
-                  <TableHead>Who</TableHead>
-                  <TableHead>Patient</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((r) => (
-                  <TableRow key={r.id} className={r.status === 'cancelled' ? 'opacity-55' : ''}>
-                    <TableCell className="font-medium">{r.time}</TableCell>
-                    <TableCell>{r.service}</TableCell>
-                    <TableCell>{r.staff}</TableCell>
-                    <TableCell>
-                      <span className="block">{r.name}</span>
-                      <span className="text-xs text-muted-foreground">{r.email}</span>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={r.status === 'confirmed' ? 'default' : 'secondary'}>{r.status}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {r.status === 'confirmed' ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={pending}
-                          onClick={() => cancel(r.id)}
-                          className="text-destructive"
-                        >
-                          Cancel
-                        </Button>
-                      ) : null}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </motion.div>
+          <ul className="mt-2 divide-y divide-border/60">
+            <AnimatePresence initial={false}>
+              {rows.map((r, i) => (
+                <motion.li
+                  key={r.id}
+                  layout
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.28, delay: Math.min(i * 0.03, 0.24), ease: [0.22, 1, 0.36, 1] }}
+                  className={`group grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-start gap-3 py-4 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:gap-5 ${
+                    r.status === 'cancelled' ? 'opacity-45' : ''
+                  }`}
+                >
+                  <span className="pt-0.5 font-display text-[17px] tabular-nums leading-6 text-primary">
+                    {r.time}
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className={`truncate text-[15px] font-medium leading-6 text-foreground ${
+                        r.status === 'cancelled' ? 'line-through decoration-1' : ''
+                      }`}
+                    >
+                      {r.name}
+                    </p>
+                    <p className="truncate text-[13px] leading-5 text-muted-foreground">
+                      {r.service} · {r.staff}
+                    </p>
+                    <p className="truncate text-[11px] leading-4 text-muted-foreground/80">
+                      {r.email}
+                      {r.phone ? ` · ${r.phone}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 pt-0.5">
+                    {r.status === 'confirmed' ? (
+                      <span className="hidden rounded-full bg-secondary px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-secondary-foreground sm:inline">
+                        confirmed
+                      </span>
+                    ) : (
+                      <span className="hidden rounded-full border border-border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground sm:inline">
+                        cancelled
+                      </span>
+                    )}
+                    {r.status === 'confirmed' ? (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => cancel(r.id)}
+                        className="rounded-full px-2.5 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                    ) : null}
+                  </div>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
 import { Fraunces } from "next/font/google";
@@ -14,6 +14,18 @@ const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", wei
 export const metadata: Metadata = {
   title: "Northside Clinic — book an appointment",
   description: "Pick a service, choose who you want to see, and take a slot that is really free.",
+  applicationName: "Northside Clinic",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#fcfaf4",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

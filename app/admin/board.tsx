@@ -71,7 +71,11 @@ export default function Board({
   }, [open, form.staffId, date]);
 
   function move(day: string) {
-    router.push(`/admin?date=${day}`);
+    // keep the transition open until the new day has rendered, so the rail can
+    // show that the click landed instead of sitting still
+    startTransition(() => {
+      router.push(`/admin?date=${day}`);
+    });
   }
 
   function cancel(id: string) {
@@ -132,10 +136,16 @@ export default function Board({
         <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
           {isToday ? 'Today' : 'Viewing'}
         </p>
-        <h2 className="mt-1 font-display text-[1.75rem] leading-[1.15] tracking-tight text-foreground">
+        <h2 className="mt-1 flex items-center gap-2 font-display text-[1.75rem] leading-[1.15] tracking-tight text-foreground">
           {dayLabel(date)}
+          {pending ? (
+            <span
+              aria-hidden="true"
+              className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-primary/30 border-t-primary"
+            />
+          ) : null}
         </h2>
-        <div className="mt-4 flex items-center gap-1">
+        <div className="mt-4 flex items-center gap-1" aria-busy={pending}>
           <button
             type="button"
             onClick={() => shift(-1)}
@@ -179,7 +189,7 @@ export default function Board({
       </div>
 
       {/* the day */}
-      <div className="min-w-0">
+      <div className="min-w-0" data-pending={pending ? 'true' : 'false'}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3">
           <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
             Schedule · {shortLabel(date)}

@@ -12,6 +12,20 @@ const geist = localFont({ src: "./fonts/GeistVF.woff", variable: "--font-geist-s
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
+  openGraph: {
+    images: [
+      {
+        url: "https://clinic-booking-madel.vercel.app/og.png",
+        width: 1200,
+        height: 630,
+        alt: "Northside Clinic booking page with open times today and the doctors on duty",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["https://clinic-booking-madel.vercel.app/og.png"],
+  },
   title: "Northside Clinic — book an appointment",
   description: "Pick a service, choose who you want to see, and take a slot that is really free.",
   applicationName: "Northside Clinic",
